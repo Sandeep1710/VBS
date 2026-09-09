@@ -14,6 +14,9 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'phone' => $this->phone,
+            // Replaces the old `role` relationship, dropped in the roles/warehouses
+            // cleanup. API clients read this to decide whether to show admin UI.
+            'is_admin' => (bool) $this->is_admin,
             'dob' => $this->dob?->format('Y-m-d'),
             'gender' => $this->gender,
             'avatar_url' => $this->avatar ? asset('storage/' . $this->avatar) : null,

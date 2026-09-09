@@ -60,21 +60,45 @@ class CheckoutController extends Controller
         // ─────────────
         // Address and payment method are collected by admin on the follow-up phone call.
         // We fill placeholder values here just to satisfy the existing Order columns.
-        // Email is optional — if missing we synthesise one from the phone so User's
-        // unique-email constraint holds without asking the customer for it.
-        $email = $data['email'] ?? 'lead+' . preg_replace('/\D+/', '', $data['phone']) . '@trikutibattery.local';
+        // Identify the customer by PHONE first. users.phone is unique, and the phone
+        // is the one field a lead always gives us — email is optional. Matching on
+        // email instead breaks the repeat caller who supplied an address the first
+        // time and not the second: the synthesised lead+... address does not match
+        // their row, so we try to insert a second user on the same phone and the
+        // unique index throws, losing an order that was about to be placed.
+        $phone = $data['phone'];
+        $email = $data['email'] ?? null;
 
-        $user = User::firstOrCreate(
-            ['email' => $email],
-            [
+        $user = User::where('phone', $phone)->first()
+            ?? ($email ? User::where('email', $email)->first() : null);
+
+        if (! $user) {
+            $user = User::create([
                 'name' => $data['name'],
-                'phone' => $data['phone'],
+                'phone' => $phone,
+                // Synthesised from the phone so the unique-email constraint holds
+                // without asking the customer for an address they did not offer.
+                'email' => $email ?: 'lead+' . preg_replace('/\D+/', '', $phone) . '@trikutibattery.local',
                 'password' => Hash::make(Str::random(32)),
                 'email_verified_at' => now(),
-            ],
-        );
-        // Keep contact details fresh if they submit again
-        $user->fill(['name' => $data['name'], 'phone' => $data['phone']])->save();
+            ]);
+        } else {
+            // Refresh their details, but never write a value another row already
+            // holds — a second unique violation would cost us the order just the same.
+            $user->name = $data['name'];
+
+            if ($user->phone !== $phone && ! User::where('phone', $phone)->whereKeyNot($user->getKey())->exists()) {
+                $user->phone = $phone;
+            }
+
+            // Upgrade a synthesised placeholder to a real address if they give one.
+            if ($email && $user->email !== $email && ! User::where('email', $email)->whereKeyNot($user->getKey())->exists()) {
+                $user->email = $email;
+            }
+
+            $user->save();
+        }
+
         Auth::login($user);
 
         // Placeholder address — admin will confirm full details during the call

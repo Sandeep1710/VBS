@@ -104,6 +104,38 @@ class CheckoutTest extends TestCase
         $this->get(route('checkout.index'))->assertRedirect(route('cart.index'));
     }
 
+    public function test_repeat_customer_can_order_again_without_giving_an_email(): void
+    {
+        // The customer is identified by phone. Ordering once WITH an email and again
+        // WITHOUT one used to look them up by the synthesised lead+... address, miss
+        // their row, and hit users.phone_unique — a 500 that lost the second order.
+        $this->seedSettings();
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 10]);
+
+        $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 1]);
+        $this->actingAs($customer)->post(route('checkout.store'), [
+            'name'    => 'Repeat Buyer',
+            'phone'   => '9820011224',
+            'email'   => 'repeat@example.test',
+            'pincode' => '400701',
+        ])->assertRedirect();
+
+        $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 1]);
+        $this->actingAs($customer)->post(route('checkout.store'), [
+            'name'    => 'Repeat Buyer',
+            'phone'   => '9820011224',
+            'pincode' => '400701',
+        ])->assertRedirect();
+
+        // Both orders placed, against one customer record — not a duplicate row.
+        $this->assertSame(2, Order::where('billing_phone', '9820011224')->count());
+        $this->assertSame(1, User::where('phone', '9820011224')->count());
+
+        // The real address they gave first is kept, not overwritten by the placeholder.
+        $this->assertSame('repeat@example.test', User::where('phone', '9820011224')->value('email'));
+    }
+
     public function test_placing_an_order_alerts_the_shop_and_the_customer(): void
     {
         Notification::fake();

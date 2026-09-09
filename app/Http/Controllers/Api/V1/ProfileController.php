@@ -33,7 +33,7 @@ class ProfileController extends Controller
 
         $user->save();
 
-        return new UserResource($user->fresh()->load('role'));
+        return new UserResource($user->fresh());
     }
 
     public function changePassword(Request $request): JsonResponse

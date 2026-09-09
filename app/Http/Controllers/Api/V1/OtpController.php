@@ -75,7 +75,7 @@ class OtpController extends Controller
 
         return response()->json([
             'token' => $token,
-            'user' => new UserResource($user->load('role')),
+            'user' => new UserResource($user),
         ]);
     }
 }

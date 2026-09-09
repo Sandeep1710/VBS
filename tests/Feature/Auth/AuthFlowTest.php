@@ -38,13 +38,17 @@ class AuthFlowTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_unverified_customer_redirected_at_checkout(): void
+    public function test_checkout_no_longer_gates_on_email_verification(): void
     {
+        // LEAD-GEN MODE: checkout is deliberately open — guests and unverified
+        // customers can submit a lead, and the team qualifies them on the callback.
+        // An unverified customer is therefore turned away only for an empty cart,
+        // not sent to the verification notice.
         $customer = $this->makeCustomer(verified: false);
 
         $this->actingAs($customer)
             ->get('/checkout')
-            ->assertRedirect(route('verification.notice'));
+            ->assertRedirect(route('cart.index'));
     }
 
     public function test_login_rejects_wrong_password(): void

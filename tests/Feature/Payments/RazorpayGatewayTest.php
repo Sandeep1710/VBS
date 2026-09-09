@@ -109,6 +109,13 @@ class RazorpayGatewayTest extends TestCase
 
     public function test_full_upi_checkout_flow_routes_through_payment_page(): void
     {
+        // LEAD-GEN MODE: CheckoutController hardcodes payment_method = 'cod' and
+        // PaymentController::show returns COD orders straight to the success page,
+        // so this flow is unreachable. Kept rather than deleted — restore it when
+        // online payment is re-enabled, alongside PlaceOrderRequest's commented-out
+        // payment_method rule.
+        $this->markTestSkipped('Online payment disabled in lead-gen mode.');
+
         $this->seedSettings();
         $user = $this->makeCustomer();
         $product = $this->makeProduct(['stock_quantity' => 5]);

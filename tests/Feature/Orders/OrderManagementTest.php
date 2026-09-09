@@ -16,19 +16,22 @@ class OrderManagementTest extends TestCase
         $this->seedSettings();
         $customer = $this->makeCustomer();
         $product = $this->makeProduct(['stock_quantity' => 10]);
-        $address = Address::create([
-            'user_id' => $customer->id, 'label' => 'Home', 'name' => 'T',
-            'phone' => '9000000000', 'line1' => '1 St', 'city' => 'Mumbai',
-            'state' => 'Maharashtra', 'pincode' => '400001',
-        ]);
 
         $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 2]);
+
+        // LEAD-GEN MODE: checkout takes name/phone/pincode. Address and payment
+        // method are settled by admin on the callback, so they are not posted here.
         $this->actingAs($customer)->post(route('checkout.store'), [
-            'address_id' => $address->id,
-            'payment_method' => 'cod',
+            'name'    => 'Tester',
+            'phone'   => '9000000000',
+            'pincode' => '400001',
         ]);
 
-        return [$customer, $product, Order::where('user_id', $customer->id)->latest()->first()];
+        // The order belongs to the user resolved from the submitted phone, which is
+        // not necessarily the one we were acting as.
+        $order = Order::where('billing_phone', '9000000000')->latest('id')->firstOrFail();
+
+        return [$order->user, $product, $order];
     }
 
     public function test_customer_can_cancel_pending_order(): void
