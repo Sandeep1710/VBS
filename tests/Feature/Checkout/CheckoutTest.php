@@ -2,9 +2,14 @@
 
 namespace Tests\Feature\Checkout;
 
-use App\Models\Address;
 use App\Models\Order;
+use App\Models\Setting;
+use App\Models\User;
+use App\Notifications\NewOrderAlertNotification;
+use App\Notifications\OrderPlacedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class CheckoutTest extends TestCase
@@ -27,29 +32,19 @@ class CheckoutTest extends TestCase
         $customer = $this->makeCustomer();
         $product = $this->makeProduct(['stock_quantity' => 10]);
 
-        $address = Address::create([
-            'user_id' => $customer->id,
-            'label' => 'Home',
-            'name' => 'Tester',
-            'phone' => '9000000000',
-            'line1' => '1 Test St',
-            'city' => 'Mumbai',
-            'state' => 'Maharashtra',
-            'pincode' => '400001',
-            'country' => 'India',
-            'is_default' => true,
-        ]);
-
         $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 2]);
 
         $response = $this->actingAs($customer)->post(route('checkout.store'), [
-            'address_id' => $address->id,
-            'payment_method' => 'cod',
+            'name'    => 'Tester',
+            'phone'   => '9000000000',
+            'pincode' => '400001',
         ]);
 
+        // Lead-gen resolves the buyer from the submitted phone, so assert on that
+        // rather than on whoever happened to be logged in.
         $response->assertRedirect();
         $this->assertDatabaseHas('orders', [
-            'user_id' => $customer->id,
+            'billing_phone' => '9000000000',
             'status' => Order::STATUS_PENDING,
             'payment_method' => 'cod',
         ]);
@@ -60,16 +55,11 @@ class CheckoutTest extends TestCase
         $this->seedSettings();
         $customer = $this->makeCustomer();
         $product = $this->makeProduct(['stock_quantity' => 10]);
-        $address = Address::create([
-            'user_id' => $customer->id, 'label' => 'Home', 'name' => 'T',
-            'phone' => '9000000000', 'line1' => '1 St', 'city' => 'Mumbai',
-            'state' => 'Maharashtra', 'pincode' => '400001',
-        ]);
-
         $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 3]);
         $this->actingAs($customer)->post(route('checkout.store'), [
-            'address_id' => $address->id,
-            'payment_method' => 'cod',
+            'name'    => 'Tester',
+            'phone'   => '9000000000',
+            'pincode' => '400001',
         ]);
 
         $this->assertEquals(7, $product->fresh()->stock_quantity);
@@ -81,24 +71,87 @@ class CheckoutTest extends TestCase
         $this->seedSettings();
         $customer = $this->makeCustomer();
         $product = $this->makeProduct();
-        $address = Address::create([
-            'user_id' => $customer->id, 'label' => 'Home', 'name' => 'T',
-            'phone' => '9000000000', 'line1' => '1 St', 'city' => 'Mumbai',
-            'state' => 'Maharashtra', 'pincode' => '400001',
-        ]);
-
         $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 1]);
         $this->actingAs($customer)->post(route('checkout.store'), [
-            'address_id' => $address->id,
-            'payment_method' => 'cod',
+            'name'    => 'Tester',
+            'phone'   => '9000000000',
+            'pincode' => '400001',
         ]);
 
         $this->assertDatabaseCount('cart_items', 0);
     }
 
-    public function test_unauthenticated_cant_checkout(): void
+    public function test_guest_can_place_a_lead_without_logging_in(): void
     {
-        $this->get(route('checkout.index'))
-            ->assertRedirect(route('login'));
+        // LEAD-GEN MODE: no login required. PlaceOrderRequest::authorize() returns
+        // true and the controller creates the customer from the submitted phone.
+        $this->seedSettings();
+
+        // The guard is what changed: this used to redirect to login. It must now
+        // reach the controller and be turned away only for the empty cart.
+        //
+        // Not covered here: a guest carrying a real cart through to an order. That
+        // depends on the encrypted vbs_cart_token cookie surviving between requests,
+        // which the test client does not round-trip — needs a browser test.
+        $this->post(route('checkout.store'), [
+            'name'    => 'Guest Lead',
+            'phone'   => '9000000002',
+            'pincode' => '400001',
+        ])
+            ->assertRedirect(route('cart.index'))
+            ->assertSessionHas('error', 'Your cart is empty.');
+
+        $this->get(route('checkout.index'))->assertRedirect(route('cart.index'));
     }
+
+    public function test_placing_an_order_alerts_the_shop_and_the_customer(): void
+    {
+        Notification::fake();
+        $this->seedSettings();
+        Setting::set('support_email', 'shop@trikutibattery.test', 'general', 'string');
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 10]);
+
+        $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 1]);
+        $this->actingAs($customer)->post(route('checkout.store'), [
+            'name'    => 'Tester',
+            'phone'   => '9000000000',
+            'pincode' => '400001',
+        ]);
+
+        // The customer still gets their confirmation. Lead-gen resolves the
+        // notifiable from the submitted phone, so fetch that user rather than
+        // assuming it is whoever was logged in.
+        $lead = User::where('phone', '9000000000')->firstOrFail();
+        Notification::assertSentTo($lead, OrderPlacedNotification::class);
+
+        // And the shop is told, or the lead arrives silently.
+        Notification::assertSentOnDemand(
+            NewOrderAlertNotification::class,
+            fn ($notification, $channels, AnonymousNotifiable $notifiable) => ($notifiable->routes['mail'] ?? null) === 'shop@trikutibattery.test',
+        );
+    }
+
+    public function test_order_survives_a_failing_notification(): void
+    {
+        $this->seedSettings();
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 10]);
+
+        // Mail host down mid-send: the order is already saved and must stand.
+        Notification::shouldReceive('send')->andThrow(new \RuntimeException('mail host down'));
+        Notification::shouldReceive('route')->andThrow(new \RuntimeException('mail host down'));
+
+        $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 1]);
+        $response = $this->actingAs($customer)->post(route('checkout.store'), [
+            'name'    => 'Tester',
+            'phone'   => '9000000001',
+            'pincode' => '400001',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('orders', ['billing_phone' => '9000000001']);
+    }
+
 }

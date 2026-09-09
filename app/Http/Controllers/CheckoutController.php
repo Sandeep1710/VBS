@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Checkout\PlaceOrderRequest;
 use App\Models\Order;
+use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\NewOrderAlertNotification;
 use App\Notifications\OrderPlacedNotification;
 use App\Services\Audit\AuditLogger;
 use App\Services\Cart\CartService;
@@ -13,10 +15,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use RuntimeException;
+use Throwable;
 
 class CheckoutController extends Controller
 {
@@ -100,7 +104,42 @@ class CheckoutController extends Controller
             return back()->with('error', $e->getMessage())->withInput();
         }
 
-        Notification::send($order->user, new OrderPlacedNotification($order));
+        // Notifications must never cost us the order. If the mail host is down or
+        // the SMS gateway rejects us, the order is already saved — log it and carry
+        // on rather than showing the customer a 500 for a message they never saw.
+        try {
+            Notification::send($order->user, new OrderPlacedNotification($order));
+        } catch (Throwable $e) {
+            Log::error('Order confirmation to customer failed', [
+                'order' => $order->order_number,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        // Alert the shop. Checkout is COD-only and the team calls the customer
+        // back, so this order is a lead that nobody would otherwise hear about.
+        try {
+            $alertEmail = Setting::get('order_alert_email', null, 'notifications')
+                ?: Setting::get('support_email', config('mail.from.address'));
+            $alertPhone = Setting::get('order_alert_phone', null, 'notifications')
+                ?: Setting::get('support_phone');
+
+            if ($alertEmail) {
+                Notification::route('mail', $alertEmail)
+                    ->route('sms', $alertPhone)
+                    ->route('whatsapp', $alertPhone)
+                    ->notify(new NewOrderAlertNotification($order));
+            } else {
+                Log::warning('No order alert recipient configured — new order went unannounced', [
+                    'order' => $order->order_number,
+                ]);
+            }
+        } catch (Throwable $e) {
+            Log::error('New order alert to shop failed', [
+                'order' => $order->order_number,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         $this->audit->log('lead.created', 'New enquiry submitted', $order, [
             'name'    => $data['name'],

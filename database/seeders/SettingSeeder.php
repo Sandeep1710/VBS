@@ -17,6 +17,11 @@ class SettingSeeder extends Seeder
             ['general', 'whatsapp_number', '+919920971479', 'string', 'WhatsApp Number', true],
             ['general', 'address', 'R-30, MIDC Area Rd, MIDC Industrial Area, Rabale, Navi Mumbai, Maharashtra 400701', 'text', 'Office Address', true],
 
+            // Where new-order alerts go. Left blank on purpose — the code falls back
+            // to support_email / support_phone, so alerts are never silently lost.
+            ['notifications', 'order_alert_email', '', 'string', 'New order alert — email (blank = use Support Email)'],
+            ['notifications', 'order_alert_phone', '', 'string', 'New order alert — phone for SMS/WhatsApp (blank = use Support Phone)'],
+
             ['order', 'default_tax_percent', '18', 'integer', 'Default GST % (CGST 9 + SGST 9)'],
             ['order', 'default_delivery_charge', '99', 'integer', 'Default Delivery Charge (₹) — Zone A pincodes'],
             ['order', 'free_delivery_above', '12000', 'integer', 'Free Delivery Above (₹) — only premium 100Ah+ orders qualify'],
