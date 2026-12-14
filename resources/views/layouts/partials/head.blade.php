@@ -86,7 +86,7 @@
             'priceRange' => '₹₹',
             'address' => [
                 '@type' => 'PostalAddress',
-                'streetAddress' => 'R-30, MIDC Area Rd, MIDC Industrial Area',
+                'streetAddress' => 'Shop No.1, Plot No.55397, Fire Station, near MIDC, T.T.C. Industrial Area, MIDC Industrial Area',
                 'addressLocality' => 'Rabale, Navi Mumbai',
                 'addressRegion' => 'Maharashtra',
                 'postalCode' => '400701',

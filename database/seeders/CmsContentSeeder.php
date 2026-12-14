@@ -60,7 +60,8 @@ HTML;
   <div>
     <h3>📍 Address</h3>
     <p>Trikuti Battery<br>
-    R-30, MIDC Area Rd, MIDC Industrial Area<br>
+    Shop No.1, Plot No.55397, Fire Station, near MIDC<br>
+    T.T.C. Industrial Area, MIDC Industrial Area<br>
     Rabale, Navi Mumbai, Maharashtra 400701</p>
   </div>
 </div>

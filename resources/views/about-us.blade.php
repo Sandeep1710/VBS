@@ -2,7 +2,7 @@
     $phone    = \App\Models\Setting::get('support_phone', '+91 9920971479');
     $whatsapp = \App\Models\Setting::get('whatsapp_number', '+919920971479');
     $email    = \App\Models\Setting::get('support_email', 'vbs622026@gmail.com');
-    $address  = \App\Models\Setting::get('address', 'R-30, MIDC Area Rd, MIDC Industrial Area, Rabale, Navi Mumbai, Maharashtra 400701');
+    $address  = \App\Models\Setting::get('address', 'Shop No.1, Plot No.55397, Fire Station, near MIDC, T.T.C. Industrial Area, MIDC Industrial Area, Rabale, Navi Mumbai, Maharashtra 400701');
     $phoneTel = preg_replace('/[^0-9+]/', '', $phone);
     $waNumber = preg_replace('/[^0-9]/', '', $whatsapp);
 @endphp

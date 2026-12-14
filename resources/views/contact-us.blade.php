@@ -2,10 +2,10 @@
     $phone    = \App\Models\Setting::get('support_phone', '+91 9920971479');
     $whatsapp = \App\Models\Setting::get('whatsapp_number', '+919920971479');
     $email    = \App\Models\Setting::get('support_email', 'vbs622026@gmail.com');
-    $address  = \App\Models\Setting::get('address', 'R-30, MIDC Area Rd, MIDC Industrial Area, Rabale, Navi Mumbai, Maharashtra 400701');
+    $address  = \App\Models\Setting::get('address', 'Shop No.1, Plot No.55397, Fire Station, near MIDC, T.T.C. Industrial Area, MIDC Industrial Area, Rabale, Navi Mumbai, Maharashtra 400701');
     $phoneTel = preg_replace('/[^0-9+]/', '', $phone);
     $waNumber = preg_replace('/[^0-9]/', '', $whatsapp);
-    $mapsQuery = urlencode('R-30 MIDC Area Rd, MIDC Industrial Area, Rabale, Navi Mumbai, Maharashtra 400701');
+    $mapsQuery = urlencode('Shop No.1 Plot No.55397, Fire Station, near MIDC, T.T.C. Industrial Area, Rabale, Navi Mumbai, Maharashtra 400701');
 @endphp
 
 <x-layouts.app :title="$page->meta_title ?? ($page->title . ' | Trikuti Battery')" :metaDescription="$page->meta_description">
@@ -142,7 +142,7 @@
             <div class="border-t border-ink-200/60 p-4">
                 <div class="flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="truncate text-sm font-semibold text-ink-900">R-30, MIDC Rabale</p>
+                        <p class="truncate text-sm font-semibold text-ink-900">Shop No.1, MIDC Rabale</p>
                         <p class="truncate text-xs text-ink-500">Navi Mumbai · 400701</p>
                     </div>
                     <a href="https://www.google.com/maps/dir/?api=1&destination={{ $mapsQuery }}" target="_blank" rel="noopener" class="btn btn-outline text-xs">Directions →</a>

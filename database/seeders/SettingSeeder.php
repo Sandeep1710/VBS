@@ -15,7 +15,7 @@ class SettingSeeder extends Seeder
             ['general', 'support_email', 'vbs622026@gmail.com', 'string', 'Support Email', true],
             ['general', 'support_phone', '+91 9920971479', 'string', 'Support Phone', true],
             ['general', 'whatsapp_number', '+919920971479', 'string', 'WhatsApp Number', true],
-            ['general', 'address', 'R-30, MIDC Area Rd, MIDC Industrial Area, Rabale, Navi Mumbai, Maharashtra 400701', 'text', 'Office Address', true],
+            ['general', 'address', 'Shop No.1, Plot No.55397, Fire Station, near MIDC, T.T.C. Industrial Area, MIDC Industrial Area, Rabale, Navi Mumbai, Maharashtra 400701', 'text', 'Office Address', true],
 
             // Where new-order alerts go. Left blank on purpose — the code falls back
             // to support_email / support_phone, so alerts are never silently lost.
