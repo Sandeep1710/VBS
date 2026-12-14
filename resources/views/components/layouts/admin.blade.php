@@ -219,6 +219,16 @@
     <script>
         $(function () {
             $('table.datatable').each(function () {
+                // Blade renders an empty table as a single <td colspan="N">No records
+                // found.</td>. DataTables expects one cell per column, so it asks that
+                // row for column 1, finds nothing, and throws "Requested unknown
+                // parameter '1' for row 0, column 1". Leave those tables alone — the
+                // placeholder is already the empty state, and there is nothing to
+                // sort, search or page through.
+                if ($(this).find('tbody td[colspan]').length) {
+                    return;
+                }
+
                 $(this).DataTable({ pageLength: 25, order: [], autoWidth: false });
             });
 
