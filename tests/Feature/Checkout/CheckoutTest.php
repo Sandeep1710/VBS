@@ -3,6 +3,7 @@
 namespace Tests\Feature\Checkout;
 
 use App\Models\Order;
+use App\Models\Pincode;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\NewOrderAlertNotification;
@@ -186,4 +187,41 @@ class CheckoutTest extends TestCase
         $this->assertDatabaseHas('orders', ['billing_phone' => '9000000001']);
     }
 
+
+    public function test_delivery_is_charged_by_zone_not_by_the_cart_default(): void
+    {
+        // The cart applies the home-zone default because it does not know the
+        // pincode yet. The order must pick up the real zone rate once checkout
+        // supplies the address, or Zone B's charge silently disappears.
+        $this->seedSettings();
+        Pincode::updateOrCreate(['pincode' => '421201'],
+            ['city' => 'Dombivli', 'state' => 'Maharashtra', 'is_serviceable' => true,
+             'cod_available' => true, 'delivery_charge' => 199, 'expected_delivery_days' => 2]);
+        Pincode::updateOrCreate(['pincode' => '400701'],
+            ['city' => 'Rabale', 'state' => 'Maharashtra', 'is_serviceable' => true,
+             'cod_available' => true, 'delivery_charge' => 0, 'expected_delivery_days' => 1]);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 10]);
+
+        // Zone B — must be charged ₹199
+        $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 1]);
+        $this->actingAs($customer)->post(route('checkout.store'), [
+            'name' => 'Far Customer', 'phone' => '9820022001', 'pincode' => '421201',
+        ]);
+        $far = Order::where('billing_phone', '9820022001')->firstOrFail();
+        $this->assertEquals(199.0, (float) $far->delivery_charge);
+        $this->assertEquals(
+            round($far->subtotal - $far->exchange_discount - $far->discount + 199 + $far->tax_amount, 2),
+            round((float) $far->total, 2),
+        );
+
+        // Zone A — free
+        $this->actingAs($customer)->post(route('cart.add', $product), ['quantity' => 1]);
+        $this->actingAs($customer)->post(route('checkout.store'), [
+            'name' => 'Home Customer', 'phone' => '9820022002', 'pincode' => '400701',
+        ]);
+        $near = Order::where('billing_phone', '9820022002')->firstOrFail();
+        $this->assertEquals(0.0, (float) $near->delivery_charge);
+    }
 }

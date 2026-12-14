@@ -7,6 +7,7 @@ use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\CouponUsage;
 use App\Models\Order;
+use App\Models\Pincode;
 use App\Models\OrderItem;
 use App\Models\OrderStatusLog;
 use App\Models\Payment;
@@ -66,9 +67,21 @@ class CheckoutService
             $order->subtotal = $cart->subtotal;
             $order->discount = $cart->discount;
             $order->exchange_discount = $cart->exchange_discount;
-            $order->delivery_charge = $cart->delivery_charge;
             $order->tax_amount = $cart->tax;
-            $order->total = $cart->total;
+
+            // Delivery is charged by zone, but the cart cannot know the zone: in
+            // lead-gen mode the pincode is collected here at checkout, after the cart
+            // totals were computed. Apply the zone's rate now that the address is
+            // known, otherwise a Zone B order is recorded at the home-zone rate and
+            // the ₹199 quietly disappears from the order and the invoice.
+            $zoneCharge = Pincode::where('pincode', $address->pincode)->value('delivery_charge');
+
+            $order->delivery_charge = $zoneCharge !== null
+                ? (float) $zoneCharge
+                : (float) $cart->delivery_charge;
+
+            $afterDiscount = max(0, (float) $cart->subtotal - (float) $cart->exchange_discount - (float) $cart->discount);
+            $order->total = round($afterDiscount + $order->delivery_charge + (float) $cart->tax, 2);
 
             if ($cart->coupon_code) {
                 $coupon = Coupon::where('code', $cart->coupon_code)->first();

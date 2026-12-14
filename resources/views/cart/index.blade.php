@@ -148,6 +148,12 @@
                             </div>
                         @endif
                         <div class="flex justify-between"><dt class="text-ink-600">Delivery</dt><dd class="font-medium text-ink-900">{{ (float) $cart->delivery_charge > 0 ? '₹' . number_format((float) $cart->delivery_charge, 2) : 'Free' }}</dd></div>
+                        @if((float) $cart->delivery_charge <= 0)
+                            {{-- The zone is only known once the pincode is given at checkout, so
+                                 the home-zone rate is shown here. Say so rather than let a Kalyan
+                                 or Dombivli customer discover ₹199 on the callback. --}}
+                            <p class="text-xs leading-relaxed text-ink-500">Free across Navi Mumbai, Thane and Mulund–Kanjurmarg. ₹199 for Kalyan, Dombivli and Mumbra — we confirm when we call you.</p>
+                        @endif
                         @if((float) $cart->tax > 0)
                             <div class="flex justify-between"><dt class="text-ink-600">GST</dt><dd class="font-medium text-ink-900">₹{{ number_format((float) $cart->tax, 2) }}</dd></div>
                         @endif
