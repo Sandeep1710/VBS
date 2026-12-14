@@ -290,7 +290,7 @@ class ProductSeeder extends Seeder
             }
 
             $description = sprintf(
-                '<p>%s</p><p><strong>Fits:</strong> %s.</p><p>Genuine authorised-dealer product. Full manufacturer warranty. Free doorstep delivery in Mumbai, Thane and Navi Mumbai. Old battery exchange discount applied on delivery.</p>',
+                '<p>%s</p><p><strong>Fits:</strong> %s.</p><p>Genuine authorised-dealer product. Full manufacturer warranty. Free doorstep delivery in Mumbai, Thane and Navi Mumbai. Old battery exchange discount applied on delivery, subject to inspection of the old battery.</p>',
                 $data['short_description'],
                 $data['fits'],
             );
@@ -334,11 +334,13 @@ class ProductSeeder extends Seeder
                 ['Battery',  'Capacity',        $product->capacity_ah . ' Ah'],
                 ['Battery',  'Voltage',         $product->voltage . ' V'],
                 ['Battery',  'Type',            'Maintenance-Free (MF) · Sealed Lead Acid'],
-                ['Warranty', 'Warranty Period', $product->warranty_months . ' months'],
+                // No "Warranty Period" row: the manufacturer's term per SKU is not in
+                // any source we hold, and an unverified figure is a contractual claim.
+                // The coverage line stays — it is true of everything we sell.
                 ['Warranty', 'Coverage',        'Full manufacturer warranty · we handle claims'],
                 ['Delivery', 'Availability',    'Mumbai · Thane · Navi Mumbai'],
                 ['Delivery', 'Installation',    'Free on-site installation'],
-                ['Delivery', 'Old battery',     '₹' . number_format($data['exchange_discount']) . ' off on exchange'],
+                ['Delivery', 'Old battery',     'Up to ₹' . number_format($data['exchange_discount']) . ' off · value confirmed on inspection'],
             ];
 
             ProductSpecification::where('product_id', $product->id)->delete();

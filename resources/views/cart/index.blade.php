@@ -76,10 +76,9 @@
                                     <h3 class="mt-0.5 text-sm font-semibold text-ink-900">
                                         <a href="{{ $product ? route('products.show', $product) : '#' }}" class="hover:text-brand-600">{{ $product?->name ?? '—' }}</a>
                                     </h3>
-                                    @if($product?->capacity_ah || $product?->warranty_months)
+                                    @if($product?->capacity_ah)
                                         <p class="mt-0.5 text-xs text-ink-500">
-                                            @if($product?->capacity_ah){{ rtrim(rtrim($product->capacity_ah, '0'), '.') }} Ah · @endif
-                                            {{ $product?->warranty_months }} months warranty
+                                            {{ rtrim(rtrim($product->capacity_ah, '0'), '.') }} Ah
                                         </p>
                                     @endif
                                 </div>
@@ -133,7 +132,8 @@
                     <dl class="space-y-2 text-sm">
                         <div class="flex justify-between"><dt class="text-ink-600">Subtotal</dt><dd class="font-medium text-ink-900">₹{{ number_format((float) $cart->subtotal, 2) }}</dd></div>
                         @if((float) $cart->exchange_discount > 0)
-                            <div class="flex justify-between"><dt class="text-ink-600">Exchange discount</dt><dd class="font-medium text-green-700">-₹{{ number_format((float) $cart->exchange_discount, 2) }}</dd></div>
+                            <div class="flex justify-between"><dt class="text-ink-600">Exchange discount <span class="text-xs text-ink-400">(estimated)</span></dt><dd class="font-medium text-green-700">-₹{{ number_format((float) $cart->exchange_discount, 2) }}</dd></div>
+                            <p class="text-xs leading-relaxed text-ink-500">Final exchange value is confirmed when our technician inspects your old battery on delivery.</p>
                         @endif
                         @if((float) $cart->discount > 0)
                             <div class="flex items-center justify-between">

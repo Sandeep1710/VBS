@@ -27,11 +27,9 @@
             <a href="{{ route('products.show', $product) }}" class="hover:text-brand-600">{{ $product->name }}</a>
         </h3>
 
-        @if($product->capacity_ah || $product->warranty_months)
+        @if($product->capacity_ah)
             <p class="mt-1 text-xs text-ink-500">
-                @if($product->capacity_ah)<span>{{ rtrim(rtrim($product->capacity_ah, '0'), '.') }} Ah</span>@endif
-                @if($product->capacity_ah && $product->warranty_months) · @endif
-                @if($product->warranty_months)<span>{{ $product->warranty_months }}mo warranty</span>@endif
+                <span>{{ rtrim(rtrim($product->capacity_ah, '0'), '.') }} Ah</span>
             </p>
         @endif
 
@@ -50,7 +48,7 @@
         </div>
 
         @if($product->exchange_available && (float) $product->exchange_discount > 0)
-            <p class="mt-1 text-xs font-medium text-green-700">+ ₹{{ number_format((float) $product->exchange_discount, 0) }} off on old battery exchange</p>
+            <p class="mt-1 text-xs font-medium text-green-700">+ up to ₹{{ number_format((float) $product->exchange_discount, 0) }} off on old battery exchange</p>
         @endif
 
         <div class="mt-auto grid grid-cols-2 gap-2 pt-4">
