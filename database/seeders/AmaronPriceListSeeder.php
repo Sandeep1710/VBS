@@ -40,6 +40,17 @@ class AmaronPriceListSeeder extends Seeder
     /** Ranges built for commercial and agricultural vehicles rather than cars. */
     private const COMMERCIAL_SERIES = ['HI-WAY', 'HARVEST'];
 
+    /**
+     * Stock to give a price-list product that has none.
+     *
+     * Checkout is lead-gen: the customer enquires, we call back, and we source the
+     * battery for the delivery. So this is "we can supply this", not a shelf count —
+     * its real job is to stop the storefront greying out the enquiry button on a
+     * battery we would happily sell. Set real counts per product in admin; a reseed
+     * will not overwrite them.
+     */
+    private const DEFAULT_STOCK = 10;
+
     public function run(): void
     {
         $amaron = BatteryBrand::where('slug', 'amaron')->first();
@@ -65,6 +76,13 @@ class AmaronPriceListSeeder extends Seeder
 
             // The price list is authoritative on price, and on nothing else.
             $product->price = $row['price'];
+
+            // Without stock the storefront shows "Out of stock" and disables the
+            // enquiry button, which is wrong for a range we can order in. Only fills
+            // an empty value, so counts kept in admin survive a reseed.
+            if (! $product->stock_quantity) {
+                $product->stock_quantity = self::DEFAULT_STOCK;
+            }
 
             // Manufacturer specifications, where Amaron publishes them. Filled only
             // when the field is still empty, so anything corrected by hand in admin
