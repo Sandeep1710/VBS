@@ -21,7 +21,7 @@ class BannerSeeder extends Seeder
             ],
             [
                 'title' => 'Fast Battery Delivery across Mumbai — Same or Next Day',
-                'subtitle' => 'Free delivery + free installation + old battery exchange in all Mumbai pincodes.',
+                'subtitle' => 'Free delivery + free installation + old battery exchange across Navi Mumbai, Thane and Mulund–Kanjurmarg.',
                 'image' => 'banners/hero-1.svg',
                 'link_url' => '/products',
                 'link_text' => 'Shop Batteries',

@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 /**
  * Trikuti Battery delivery zones (Rabale-based).
  *
- * ZONE A (₹99 delivery, 1–2 days) — one bridge / one trip from Rabale:
+ * ZONE A (free delivery, 1–2 days) — one bridge / one trip from Rabale:
  *   Trans-Harbour: Rabale, Airoli, Ghansoli, Kopar Khairane, Turbhe,
  *                  Vashi, Sanpada, Juinagar, Nerul
  *   Thane City:    Thane West + East, Wagle Estate, Kalwa
@@ -24,7 +24,7 @@ class PincodeSeeder extends Seeder
 {
     public function run(): void
     {
-        // ─── Zone A: ₹99, 1 day ─────────────────────────────────────────────
+        // ─── Zone A: free, 1 day ────────────────────────────────────────────
         $zoneA = [
             // Trans-Harbour corridor (Navi Mumbai)
             ['400701', 'Rabale',           'Navi Mumbai'],
@@ -80,9 +80,9 @@ class PincodeSeeder extends Seeder
         //    so simply deleting them stops delivery to those areas cleanly)
         Pincode::whereNotIn('pincode', $canonical)->delete();
 
-        // 2. Upsert Zone A (₹99, 1 day)
+        // 2. Upsert Zone A (free — our home zone, short trips)
         foreach ($zoneA as [$pin, $area, $region]) {
-            $this->upsert($pin, $area, $region, true, true, 99, 1);
+            $this->upsert($pin, $area, $region, true, true, 0, 1);
         }
 
         // 3. Upsert Zone B (₹199, 2 days)

@@ -162,7 +162,7 @@
                         </span>
                     @endif
                 </div>
-                <p class="mt-1 text-xs text-ink-500">Inclusive of all taxes · Free delivery in Mumbai</p>
+                <p class="mt-1 text-xs text-ink-500">Inclusive of all taxes · Free delivery in Navi Mumbai &amp; Thane</p>
                 <p id="pdp-price-note" class="mt-1 hidden text-xs font-semibold text-green-700">
                     Price after old battery exchange · final value confirmed at delivery
                 </p>

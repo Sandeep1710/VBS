@@ -27,9 +27,8 @@ class CmsContentSeeder extends Seeder
 <h3>Service area</h3>
 <p>We currently deliver to:</p>
 <ul>
-<li><strong>Zone A (₹99, same or next day):</strong> Rabale · Airoli · Ghansoli · Kopar Khairane · Turbhe · Vashi · Sanpada · Juinagar · Nerul · Thane (West + East) · Kalwa · Mulund · Nahur · Bhandup · Kanjurmarg</li>
+<li><strong>Zone A (free, same or next day):</strong> Rabale · Airoli · Ghansoli · Kopar Khairane · Turbhe · Vashi · Sanpada · Juinagar · Nerul · Thane (West + East) · Kalwa · Mulund · Nahur · Bhandup · Kanjurmarg</li>
 <li><strong>Zone B (₹199, 1–2 business days):</strong> Mumbra · Diva · Dombivli (East + West) · Kalyan (East + West)</li>
-<li><strong>Free delivery</strong> on orders above ₹12,000 (both zones)</li>
 </ul>
 <p>Any pincode outside these zones is not currently served — we're focused on getting our home zones perfectly right first.</p>
 
@@ -97,7 +96,7 @@ HTML;
 
         $faqs = [
             ['Delivery', 'How fast is delivery?', 'Zone A (Navi Mumbai + Thane + Mulund–Kanjurmarg belt): same or next working day. Zone B (Mumbra + Diva + Dombivli + Kalyan): 1–2 business days. Our team confirms the exact delivery slot when we call you back.'],
-            ['Delivery', 'How much does delivery cost?', 'Flat ₹99 in Zone A (our home base) and ₹199 in Zone B (Central Railway line). Free delivery on orders above ₹12,000. Any pincode outside these zones is not served yet.'],
+            ['Delivery', 'How much does delivery cost?', 'Delivery and installation are free across Zone A, our home base. Zone B (the extended Central Railway line) is ₹199, which we confirm when we call you back. Any pincode outside these zones is not served yet.'],
             ['Delivery', 'Do you install the battery?', 'Yes, free installation is included with every battery delivery. Our technician will install the new battery and take your old one away.'],
             ['Order', 'Can I cancel my order?', 'Yes, you can cancel from your account any time before the battery is dispatched.'],
             ['Battery', 'How does old battery exchange work?', 'Add the exchange option when adding a battery to cart. Hand over your old battery to the technician during installation and get up to ₹800 off instantly.'],

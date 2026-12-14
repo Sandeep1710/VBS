@@ -114,13 +114,13 @@
                 <div>
                     <p class="text-xs font-bold uppercase tracking-widest text-brand-600">Service area</p>
                     <h2 class="mt-2 text-2xl font-extrabold text-ink-900 sm:text-3xl">Where we deliver</h2>
-                    <p class="mt-3 text-sm text-ink-600 sm:text-base">Flat ₹99 delivery across our home zone (Navi Mumbai + Thane + Mulund–Kanjurmarg belt). ₹199 for the extended Central Railway line. <strong>Free delivery on orders above ₹12,000.</strong></p>
+                    <p class="mt-3 text-sm text-ink-600 sm:text-base"><strong>Free delivery and installation</strong> across our home zone (Navi Mumbai + Thane + Mulund–Kanjurmarg belt). ₹199 for the extended Central Railway line, confirmed when we call you back.</p>
 
                     <div class="mt-5 grid gap-3 sm:grid-cols-2">
                         <div class="rounded-lg border-2 border-brand-200 bg-brand-50/40 p-3">
                             <p class="text-sm font-bold text-ink-900">Zone A — Home base</p>
                             <p class="mt-1 text-xs text-ink-600 leading-relaxed">Rabale · Airoli · Ghansoli · Kopar Khairane · Turbhe · Vashi · Sanpada · Juinagar · Nerul · Thane (West + East) · Kalwa · Mulund · Nahur · Bhandup · Kanjurmarg</p>
-                            <p class="mt-2 text-xs font-bold text-green-700">₹99 · Same or next day</p>
+                            <p class="mt-2 text-xs font-bold text-green-700">Free · Same or next day</p>
                         </div>
                         <div class="rounded-lg border border-ink-200 p-3">
                             <p class="text-sm font-bold text-ink-900">Zone B — Central Railway</p>
