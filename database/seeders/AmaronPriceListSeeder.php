@@ -53,7 +53,8 @@ class AmaronPriceListSeeder extends Seeder
         $car   = Category::where('slug', 'car-batteries')->first();
         $tempo = Category::where('slug', 'tempo-batteries')->first();
 
-        $rows = require database_path('seeders/data/amaron_pricelist.php');
+        $rows  = require database_path('seeders/data/amaron_pricelist.php');
+        $specs = require database_path('seeders/data/amaron_specs.php');
 
         $created = 0;
         $repriced = 0;
@@ -64,6 +65,23 @@ class AmaronPriceListSeeder extends Seeder
 
             // The price list is authoritative on price, and on nothing else.
             $product->price = $row['price'];
+
+            // Manufacturer specifications, where Amaron publishes them. Filled only
+            // when the field is still empty, so anything corrected by hand in admin
+            // survives a reseed — same contract as the rest of this seeder.
+            $spec = $specs[$row['sku']] ?? null;
+
+            if ($spec) {
+                if (! $product->capacity_ah && $spec['capacity_ah']) {
+                    $product->capacity_ah = $spec['capacity_ah'];
+                }
+
+                // Stored as the total; the free/pro-rata split is shown separately so
+                // the pro-rata half is never passed off as free replacement.
+                if (! $product->warranty_months && $spec['warranty_total']) {
+                    $product->warranty_months = $spec['warranty_total'];
+                }
+            }
 
             if ($isNew) {
                 $category = in_array($row['series'], self::COMMERCIAL_SERIES, true) ? $tempo : $car;
@@ -106,26 +124,21 @@ class AmaronPriceListSeeder extends Seeder
             // (lower-case, .jpg or .png) into storage/app/public/products and the
             // next reseed picks it up. Images added through admin are never touched.
             if (! ProductImage::where('product_id', $product->id)->exists()) {
-                foreach (['jpg', 'png'] as $ext) {
-                    $path = 'products/' . strtolower($row['sku']) . '.' . $ext;
-
-                    if (is_file(storage_path('app/public/' . $path))) {
-                        ProductImage::create([
-                            'product_id' => $product->id,
-                            'path'       => $path,
-                            'alt'        => $row['name'],
-                            'sort_order' => 0,
-                            'is_primary' => true,
-                        ]);
-                        break;
-                    }
+                if ($path = $this->photoFor($row['sku'])) {
+                    ProductImage::create([
+                        'product_id' => $product->id,
+                        'path'       => $path,
+                        'alt'        => $row['name'],
+                        'sort_order' => 0,
+                        'is_primary' => true,
+                    ]);
                 }
             }
 
             // Specs are seeded once, on creation, and never overwritten afterwards —
             // only facts the price list actually states.
             if (! ProductSpecification::where('product_id', $product->id)->exists()) {
-                $specs = [
+                $baseSpecs = [
                     ['Battery', 'Range',            'Amaron ' . $row['series']],
                     ['Battery', 'Voltage',          '12 V'],
                     ['Battery', 'Manufacturer code', $row['sku']],
@@ -134,7 +147,7 @@ class AmaronPriceListSeeder extends Seeder
                     ['Delivery', 'Installation',    'Free on-site installation'],
                 ];
 
-                foreach ($specs as $i => [$group, $key, $value]) {
+                foreach ($baseSpecs as $i => [$group, $key, $value]) {
                     ProductSpecification::create([
                         'product_id' => $product->id,
                         'group'      => $group,
@@ -144,8 +157,77 @@ class AmaronPriceListSeeder extends Seeder
                     ]);
                 }
             }
+
+            // Published manufacturer specs. updateOrCreate so a reseed refreshes them
+            // without duplicating rows, and so they appear on products seeded earlier.
+            if ($spec) {
+                $published = array_filter([
+                    $spec['capacity_ah']      ? ['Battery', 'Capacity', $spec['capacity_ah'] . ' Ah', 10] : null,
+                    $spec['cca']              ? ['Battery', 'Cranking power', $spec['cca'] . ' CCA', 11] : null,
+                    $spec['dimensions']       ? ['Physical', 'Dimensions (L x W x H)', $spec['dimensions'], 12] : null,
+                    $spec['warranty_free']    ? ['Warranty', 'Free replacement', $spec['warranty_free'] . ' months', 13] : null,
+                    $spec['warranty_prorata'] ? ['Warranty', 'Pro-rata', $spec['warranty_prorata'] . ' months', 14] : null,
+                    $spec['warranty_total']   ? ['Warranty', 'Total', $spec['warranty_total'] . ' months (free + pro-rata)', 15] : null,
+                ]);
+
+                foreach ($published as [$group, $key, $value, $order]) {
+                    ProductSpecification::updateOrCreate(
+                        ['product_id' => $product->id, 'group' => $group, 'key' => $key],
+                        ['value' => $value, 'sort_order' => $order],
+                    );
+                }
+            }
         }
 
         $this->command?->info("Amaron price list: {$created} created, {$repriced} repriced.");
+    }
+
+    /**
+     * Stored photo for a SKU, falling back to an identical sibling.
+     *
+     * Amaron does not publish a page for every code, so some SKUs have no photo of
+     * their own. Two kinds of sibling are genuinely the same battery:
+     *
+     *   AMS-FL-00040B20L / AAM-FL-00040B20L  same suffix, same price on the list
+     *   AAM-GO-00034B20L / AAM-GO-00034B20R  left/right terminal mirror
+     *
+     * Reusing the sibling's photo matches Amaron's own practice — 68 distinct image
+     * files cover 72 SKUs on their site, because L/R pairs share one shot.
+     */
+    private function photoFor(string $sku): ?string
+    {
+        foreach ($this->photoCandidates($sku) as $candidate) {
+            foreach (['jpg', 'png'] as $ext) {
+                $path = 'products/' . strtolower($candidate) . '.' . $ext;
+
+                if (is_file(storage_path('app/public/' . $path))) {
+                    return $path;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<int, string> the SKU itself, then interchangeable siblings. */
+    private function photoCandidates(string $sku): array
+    {
+        $candidates = [$sku];
+
+        if (str_starts_with($sku, 'AMS-')) {
+            $candidates[] = 'AAM-' . substr($sku, 4);
+        } elseif (str_starts_with($sku, 'AAM-')) {
+            $candidates[] = 'AMS-' . substr($sku, 4);
+        }
+
+        // Longest suffixes first, so BL0040LMF matches LMF rather than bare L.
+        foreach ([['LMF', 'RMF'], ['RMF', 'LMF'], ['LS', 'RS'], ['RS', 'LS'], ['L', 'R'], ['R', 'L']] as [$from, $to]) {
+            if (str_ends_with($sku, $from)) {
+                $candidates[] = substr($sku, 0, -strlen($from)) . $to;
+                break;
+            }
+        }
+
+        return $candidates;
     }
 }

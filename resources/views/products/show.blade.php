@@ -185,18 +185,43 @@
             </div>
 
             {{-- Spec tiles --}}
-            <div class="mt-4 grid grid-cols-3 gap-3">
-                @foreach([
+            @php
+                // The warranty tile appears only where Amaron publishes a term for this
+                // code. Where they do not, no tile — an unverified figure is a
+                // contractual claim we could not stand behind.
+                $freeMonths    = $product->specifications->firstWhere('key', 'Free replacement')?->value;
+                $prorataMonths = $product->specifications->firstWhere('key', 'Pro-rata')?->value;
+
+                $tiles = [
                     ['label' => 'Capacity', 'value' => $product->capacity_ah ? rtrim(rtrim($product->capacity_ah, '0'), '.') . ' Ah' : '—'],
-                    ['label' => 'Warranty', 'value' => ($product->warranty_months ?: 0) . ' mo'],
                     ['label' => 'Voltage',  'value' => $product->voltage ? rtrim(rtrim($product->voltage, '0'), '.') . 'V' : '12V'],
-                ] as $spec)
+                ];
+
+                // Gate on the published free/pro-rata split, not on warranty_months.
+                // Some products carry a warranty figure from third-party street data
+                // rather than the manufacturer; those stay hidden until confirmed.
+                if ($freeMonths && $product->warranty_months) {
+                    array_splice($tiles, 1, 0, [['label' => 'Warranty', 'value' => $product->warranty_months . ' mo']]);
+                }
+            @endphp
+
+            <div class="mt-4 grid gap-3 {{ count($tiles) === 3 ? 'grid-cols-3' : 'grid-cols-2' }}">
+                @foreach($tiles as $spec)
                     <div class="card p-3 text-center">
                         <p class="text-lg font-extrabold text-ink-900">{{ $spec['value'] }}</p>
                         <p class="mt-0.5 text-[11px] uppercase tracking-wider text-ink-500">{{ $spec['label'] }}</p>
                     </div>
                 @endforeach
             </div>
+
+            @if($freeMonths && $prorataMonths)
+                {{-- Amaron's own split. Only the free period is free replacement; saying
+                     "72 months warranty" without this reads as 72 months of free swaps. --}}
+                <p class="mt-2 text-xs leading-relaxed text-ink-500">
+                    {{ $freeMonths }} free replacement + {{ $prorataMonths }} pro-rata, as published by Amaron.
+                    Exact terms per the manufacturer's warranty card.
+                </p>
+            @endif
 
             {{-- Delivery check --}}
             <div class="mt-4 rounded-xl border border-dashed border-ink-300 bg-white p-4">
